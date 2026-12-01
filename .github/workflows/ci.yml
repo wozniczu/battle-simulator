@@ -27,7 +27,7 @@ jobs:
       CC: ${{ matrix.cc }}
       CXX: ${{ matrix.cxx }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Ninja
         run: sudo apt-get update && sudo apt-get install -y ninja-build
@@ -55,7 +55,7 @@ jobs:
     name: Full build with SFML GUI (Windows, MSVC)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configure
         run: cmake -S . -B build -DBATTLESIM_WARNINGS_AS_ERRORS=ON
@@ -67,7 +67,7 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure
 
       - name: Upload GUI build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: battle-simulator-windows
           path: build/bin/Release/
