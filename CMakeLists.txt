@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.28)
 project(BattleSimulator
   VERSION 2.0.0
   DESCRIPTION "Battle simulator: headless C++17 engine + console and SFML front-ends"
@@ -46,4 +46,14 @@ endif()
 if(BATTLESIM_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+# `cmake --build build --target docs` generates the API documentation (needs Doxygen).
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+  add_custom_target(docs
+    COMMAND Doxygen::doxygen "${PROJECT_SOURCE_DIR}/doxy/Doxyfile"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    COMMENT "Generating Doxygen documentation into docs/doxygen"
+    VERBATIM)
 endif()
