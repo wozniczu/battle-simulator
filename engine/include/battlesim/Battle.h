@@ -16,10 +16,11 @@ namespace battlesim {
 
 /// Number of units of each type in one army.
 struct ArmyConfig {
-    int infantry = 0;
-    int archers = 0;
-    int cavalry = 0;
+    int infantry = 0; ///< Number of infantrymen
+    int archers = 0;  ///< Number of archers
+    int cavalry = 0;  ///< Number of cavalrymen
 
+    /// Size of the whole army.
     [[nodiscard]] constexpr int total() const { return infantry + archers + cavalry; }
 };
 
@@ -79,8 +80,10 @@ public:
 
     /// Current result; Ongoing until one army (or both) is wiped out.
     [[nodiscard]] Outcome outcome() const { return outcome_; }
+    /// True once outcome() is no longer Ongoing.
     [[nodiscard]] bool isFinished() const { return outcome_ != Outcome::Ongoing; }
 
+    /// Number of units ever added (dead ones included); ids are 0..unitCount()-1.
     [[nodiscard]] std::size_t unitCount() const { return units_.size(); }
     /// Read-only access to a unit. @pre id < unitCount()
     [[nodiscard]] const Unit& unit(UnitId id) const { return *units_.at(id); }

@@ -25,6 +25,7 @@ namespace gui {
  */
 class MainWindow {
 public:
+    /// Opens the 1400x800 window and builds the setup screen.
     explicit MainWindow(ResourceManager& resources);
 
     /// Runs the event/update/draw loop until the window is closed.

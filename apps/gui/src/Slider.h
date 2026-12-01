@@ -27,6 +27,7 @@ public:
     /// Draws the axis, the knob and the min/max/current value labels.
     void draw(sf::RenderWindow& window);
 
+    /// Currently selected value.
     [[nodiscard]] int value() const { return value_; }
     /// Sets the value (clamped to [min, max]) and moves the knob.
     void setValue(int value);

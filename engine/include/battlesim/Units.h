@@ -22,6 +22,7 @@ public:
     /// Base statistics of the type.
     static const UnitStats& baseStats();
 
+    /// Creates an infantryman; see Unit for the parameters.
     Infantry(UnitId id, Team team, Vec2 position);
 
 private:
@@ -44,6 +45,7 @@ public:
     /// Base statistics of the type.
     static const UnitStats& baseStats();
 
+    /// Creates an archer; see Unit for the parameters.
     Archer(UnitId id, Team team, Vec2 position);
 
 private:
@@ -63,16 +65,19 @@ public:
     static constexpr float kChargeCooldown = 3.f;       ///< s between charges
     static constexpr float kChargeOvershoot = 300.f;    ///< Charge goes this far past the target
     static constexpr float kChargeTriggerRange = 300.f; ///< Max distance to start a charge
-    static constexpr float kChargeArrivalDistance = 5.f;
-    static constexpr float kCirclingRadius = 150.f;
+    static constexpr float kChargeArrivalDistance = 5.f; ///< Charge ends this close to its target
+    static constexpr float kCirclingRadius = 150.f;     ///< Radius of circling in melee
     static constexpr float kCirclingAngularSpeed = 0.02f; ///< rad per reference tick
 
     /// Base statistics of the type.
     static const UnitStats& baseStats();
 
+    /// Creates a cavalryman; see Unit for the parameters.
     Cavalry(UnitId id, Team team, Vec2 position);
 
+    /// True while a charge is in progress.
     [[nodiscard]] bool isCharging() const { return charging_; }
+    /// Seconds until the next charge is allowed.
     [[nodiscard]] float chargeCooldown() const { return chargeCooldown_; }
 
 private:

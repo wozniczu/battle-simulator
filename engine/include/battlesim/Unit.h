@@ -64,6 +64,8 @@ public:
      */
     void takeDamage(float rawDamage);
 
+    /// @name Read-only state (identity, position, current and base statistics)
+    ///@{
     [[nodiscard]] UnitId id() const { return id_; }
     [[nodiscard]] UnitType type() const { return type_; }
     [[nodiscard]] Team team() const { return team_; }
@@ -87,20 +89,26 @@ public:
     [[nodiscard]] bool facingRight() const { return facingRight_; }
     /// Distance from this unit's centre to @p p.
     [[nodiscard]] float distanceTo(Vec2 p) const { return distance(position_, p); }
+    ///@}
 
 protected:
+    /// Creates a living unit with full health at @p position.
     Unit(UnitId id, UnitType type, Team team, Vec2 position, const UnitStats& stats);
 
     /// Type-specific behaviour; called only for living units.
     virtual void onUpdate(UnitContext& ctx) = 0;
 
+    /// True when the attack cooldown has elapsed.
     [[nodiscard]] bool canAttack() const { return attackCooldown_ <= 0.f; }
+    /// Starts the cooldown: the next attack is possible after 1 / attackSpeed seconds.
     void resetAttackCooldown() { attackCooldown_ = 1.f / stats_.attackSpeed; }
     /// Rolls hitChance using the battle's generator.
     [[nodiscard]] bool tryHit(Random& rng) const;
+    /// Overrides the current defense (e.g. base + formation bonus).
     void setDefense(float d) { defense_ = d; }
     /// Turns the unit right for @p dx >= 0, left otherwise.
     void faceTowards(float dx) { facingRight_ = dx >= 0.f; }
+    /// Sets the facing direction explicitly.
     void setFacingRight(bool right) { facingRight_ = right; }
     /// Converts "per reference tick" quantities to the current step: dt * 60.
     [[nodiscard]] static float tickScale(const UnitContext& ctx);

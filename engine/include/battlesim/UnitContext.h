@@ -48,9 +48,12 @@ public:
     virtual void spawnArrow(const Unit& shooter, Vec2 target) = 0;
 
 protected:
+    /// @name Only implementations (Battle) create or copy contexts
+    ///@{
     UnitContext() = default;
     UnitContext(const UnitContext&) = default;
     UnitContext& operator=(const UnitContext&) = default;
+    ///@}
 };
 
 } // namespace battlesim

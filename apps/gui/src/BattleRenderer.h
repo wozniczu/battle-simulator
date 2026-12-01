@@ -16,6 +16,7 @@ namespace gui {
  */
 class BattleRenderer {
 public:
+    /// @param resources Shared texture/font cache (must outlive the renderer).
     explicit BattleRenderer(ResourceManager& resources);
 
     /// Draws arena, living units, arrows and - once finished - the result banner.

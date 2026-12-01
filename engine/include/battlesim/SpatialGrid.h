@@ -58,6 +58,8 @@ public:
 
     /**
      * @brief Finds the point closest to @p center for which `pred(UnitId)` is true.
+     * @param center Query point.
+     * @param pred   Filter; only ids for which it returns true are considered.
      * @param[out] outDistanceSq Squared distance to the result (optional).
      * @return The id, or std::nullopt if no point satisfies the predicate.
      */

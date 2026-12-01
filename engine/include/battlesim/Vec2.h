@@ -13,6 +13,8 @@ struct Vec2 {
     float x = 0.f; ///< X coordinate (pixels of the arena)
     float y = 0.f; ///< Y coordinate (pixels of the arena)
 
+    /// @name Construction and component-wise arithmetic
+    ///@{
     constexpr Vec2() = default;
     constexpr Vec2(float x_, float y_) : x(x_), y(y_) {}
 
@@ -27,6 +29,7 @@ struct Vec2 {
     constexpr Vec2& operator/=(float s) { x /= s; y /= s; return *this; }
     constexpr bool operator==(Vec2 o) const { return x == o.x && y == o.y; }
     constexpr bool operator!=(Vec2 o) const { return !(*this == o); }
+    ///@}
 
     /// Squared length (cheap, no sqrt).
     [[nodiscard]] constexpr float lengthSquared() const { return x * x + y * y; }
