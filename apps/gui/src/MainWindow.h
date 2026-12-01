@@ -1,17 +1,15 @@
 #pragma once
 
 #include <memory>
-#include <vector>
 
 #include <SFML/Graphics/RenderWindow.hpp>
-#include <SFML/Graphics/Text.hpp>
 
 #include <battlesim/Battle.h>
 
 #include "BattleRenderer.h"
-#include "Button.h"
 #include "ResourceManager.h"
-#include "Slider.h"
+#include "SetupScreen.h"
+#include "Theme.h"
 
 namespace gui {
 
@@ -25,7 +23,10 @@ namespace gui {
  */
 class MainWindow {
 public:
-    /// Opens the 1400x800 window and builds the setup screen.
+    static constexpr unsigned kWidth = 1400;  ///< Window width in pixels
+    static constexpr unsigned kHeight = 800;  ///< Window height in pixels
+
+    /// Opens the window (title, icon) and builds the setup screen.
     explicit MainWindow(ResourceManager& resources);
 
     /// Runs the event/update/draw loop until the window is closed.
@@ -34,34 +35,18 @@ public:
 private:
     enum class Screen { Setup, Battle };
 
-    struct ArmySliders {
-        Slider infantry;
-        Slider archers;
-        Slider cavalry;
-        [[nodiscard]] battlesim::ArmyConfig config() const {
-            return {infantry.value(), archers.value(), cavalry.value()};
-        }
-    };
-
-    static const sf::Font& requireFont(ResourceManager& resources);
-    void buildLabels();
     void handleEvent(const sf::Event& event);
     void startBattle();
     void update(float frameSeconds);
-    void drawSetup();
 
-    static constexpr float kResultDisplaySeconds = 3.f;
+    static constexpr float kResultDisplaySeconds = 4.f;
     static constexpr int kMaxStepsPerFrame = 5;
 
     ResourceManager& resources_;
-    const sf::Font& font_;
+    Theme theme_;
     sf::RenderWindow window_;
     BattleRenderer renderer_;
-    ArmySliders blue_;
-    ArmySliders red_;
-    Button startButton_;
-    Button exitButton_;
-    std::vector<sf::Text> labels_;
+    SetupScreen setup_;
 
     Screen screen_ = Screen::Setup;
     std::unique_ptr<battlesim::Battle> battle_;

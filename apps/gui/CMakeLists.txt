@@ -20,8 +20,17 @@ add_executable(battle_simulator
   src/Button.cpp
   src/MainWindow.cpp
   src/ResourceManager.cpp
+  src/SetupScreen.cpp
   src/Slider.cpp
+  src/Theme.cpp
 )
+if(WIN32)
+  # GUI subsystem: no console window. SFML::Main provides WinMain -> main().
+  # app.rc embeds the icon shown by Explorer and the taskbar.
+  set_target_properties(battle_simulator PROPERTIES WIN32_EXECUTABLE TRUE)
+  target_sources(battle_simulator PRIVATE resources/app.rc)
+  target_link_libraries(battle_simulator PRIVATE SFML::Main)
+endif()
 target_link_libraries(battle_simulator PRIVATE battlesim::engine SFML::Graphics battlesim_warnings)
 # Fallback location of textures/fonts when the program is started from elsewhere.
 target_compile_definitions(battle_simulator PRIVATE BATTLESIM_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")

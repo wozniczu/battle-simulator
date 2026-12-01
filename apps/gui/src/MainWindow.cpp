@@ -2,60 +2,22 @@
 
 #include <iostream>
 #include <random>
-#include <stdexcept>
 
-#include <SFML/Graphics/Sprite.hpp>
+#include <SFML/Graphics/Image.hpp>
 #include <SFML/System/Clock.hpp>
 
 namespace gui {
 
-namespace {
-constexpr unsigned kWidth = 1400;
-constexpr unsigned kHeight = 800;
-constexpr int kMaxUnitsPerType = 50;
-constexpr int kDefaultUnitsPerType = 10;
-
-sf::Text makeLabel(const sf::Font& font, const sf::String& s, sf::Vector2f pos, unsigned size,
-                   sf::Color fill) {
-    sf::Text t(font, s, size);
-    t.setPosition(pos);
-    t.setFillColor(fill);
-    t.setOutlineColor(sf::Color::Black);
-    t.setOutlineThickness(1.f);
-    return t;
-}
-} // namespace
-
-const sf::Font& MainWindow::requireFont(ResourceManager& resources) {
-    if (const sf::Font* f = resources.font("fonts/arial.ttf")) return *f;
-    if (const sf::Font* f = resources.font("fonts/Raleway-Black.ttf")) return *f;
-    throw std::runtime_error("No UI font found in assets/fonts");
-}
-
 MainWindow::MainWindow(ResourceManager& resources)
     : resources_(resources),
-      font_(requireFont(resources)),
-      window_(sf::VideoMode({kWidth, kHeight}), "Symulacja Wojny", sf::Style::Close),
-      renderer_(resources),
-      blue_{Slider({250.f, 170.f}, 0, kMaxUnitsPerType, kDefaultUnitsPerType, font_),
-            Slider({250.f, 270.f}, 0, kMaxUnitsPerType, kDefaultUnitsPerType, font_),
-            Slider({250.f, 370.f}, 0, kMaxUnitsPerType, kDefaultUnitsPerType, font_)},
-      red_{Slider({1000.f, 170.f}, 0, kMaxUnitsPerType, kDefaultUnitsPerType, font_),
-           Slider({1000.f, 270.f}, 0, kMaxUnitsPerType, kDefaultUnitsPerType, font_),
-           Slider({1000.f, 370.f}, 0, kMaxUnitsPerType, kDefaultUnitsPerType, font_)},
-      startButton_({700.f, 600.f}, {200.f, 80.f}, "START", font_),
-      exitButton_({700.f, 700.f}, {200.f, 80.f}, L"WYJDŹ", font_) {
+      theme_(Theme::load(resources)),
+      window_(sf::VideoMode({kWidth, kHeight}), L"Symulacja bitwy", sf::Style::Titlebar | sf::Style::Close),
+      renderer_(resources, theme_),
+      setup_(resources, theme_, {static_cast<float>(kWidth), static_cast<float>(kHeight)}) {
     window_.setFramerateLimit(60);
-    buildLabels();
-}
-
-void MainWindow::buildLabels() {
-    labels_.push_back(makeLabel(font_, "Niebiescy", {200.f, 50.f}, 30, sf::Color::Blue));
-    labels_.push_back(makeLabel(font_, "Czerwoni", {950.f, 50.f}, 30, sf::Color::Red));
-    for (float x : {100.f, 850.f}) {
-        labels_.push_back(makeLabel(font_, L"Piechota:", {x, 150.f}, 24, sf::Color::White));
-        labels_.push_back(makeLabel(font_, L"Łucznicy:", {x, 250.f}, 24, sf::Color::White));
-        labels_.push_back(makeLabel(font_, L"Kawaleria:", {x, 350.f}, 24, sf::Color::White));
+    sf::Image icon;
+    if (icon.loadFromFile(resources.pathOf("textures/icon.png"))) {
+        window_.setIcon(icon);
     }
 }
 
@@ -67,11 +29,11 @@ void MainWindow::run() {
         }
         update(clock.restart().asSeconds());
 
-        window_.clear(sf::Color::White);
+        window_.clear(sf::Color::Black);
         if (screen_ == Screen::Battle && battle_) {
             renderer_.draw(window_, *battle_);
         } else {
-            drawSetup();
+            setup_.draw(window_, window_.mapPixelToCoords(sf::Mouse::getPosition(window_)));
         }
         window_.display();
     }
@@ -82,30 +44,33 @@ void MainWindow::handleEvent(const sf::Event& event) {
         window_.close();
         return;
     }
-    if (screen_ != Screen::Setup) return;
-
-    for (Slider* s : {&blue_.infantry, &blue_.archers, &blue_.cavalry, &red_.infantry, &red_.archers,
-                      &red_.cavalry}) {
-        s->handleEvent(event);
-    }
-    if (const auto* press = event.getIf<sf::Event::MouseButtonPressed>()) {
-        if (press->button != sf::Mouse::Button::Left) return;
-        const sf::Vector2f p(press->position);
-        if (startButton_.contains(p)) {
-            startBattle();
-        } else if (exitButton_.contains(p)) {
-            window_.close();
+    if (screen_ == Screen::Battle) {
+        // Escape (or a click on the result banner) returns to the menu.
+        const auto* key = event.getIf<sf::Event::KeyPressed>();
+        const bool escape = key && key->code == sf::Keyboard::Key::Escape;
+        const bool clickAfterEnd = event.is<sf::Event::MouseButtonPressed>() && battle_ && battle_->isFinished();
+        if (escape || clickAfterEnd) {
+            battle_.reset();
+            screen_ = Screen::Setup;
         }
+        return;
+    }
+
+    switch (setup_.handleEvent(event)) {
+        case SetupScreen::Action::Start: startBattle(); break;
+        case SetupScreen::Action::Exit: window_.close(); break;
+        case SetupScreen::Action::None: break;
     }
 }
 
 void MainWindow::startBattle() {
     battlesim::BattleConfig config;
-    config.blue = blue_.config();
-    config.red = red_.config();
+    config.blue = setup_.army(battlesim::Team::Blue);
+    config.red = setup_.army(battlesim::Team::Red);
     config.seed = std::random_device{}();
     config.arena = {static_cast<float>(kWidth), static_cast<float>(kHeight)};
 
+    // Visible when started from a terminal; lets the battle be replayed in battle_cli.
     std::cout << "Battle seed " << config.seed << " (replay: battle_cli --seed " << config.seed
               << " --blue " << config.blue.infantry << ',' << config.blue.archers << ','
               << config.blue.cavalry << " --red " << config.red.infantry << ',' << config.red.archers
@@ -139,22 +104,6 @@ void MainWindow::update(float frameSeconds) {
         ++steps;
     }
     if (steps == kMaxStepsPerFrame) accumulator_ = 0.f; // drop time instead of spiralling
-}
-
-void MainWindow::drawSetup() {
-    const sf::Texture& menu = resources_.texture("textures/menu.png");
-    sf::Sprite background(menu);
-    background.setScale({static_cast<float>(kWidth) / static_cast<float>(menu.getSize().x),
-                         static_cast<float>(kHeight) / static_cast<float>(menu.getSize().y)});
-    window_.draw(background);
-
-    for (const auto& label : labels_) window_.draw(label);
-    for (Slider* s : {&blue_.infantry, &blue_.archers, &blue_.cavalry, &red_.infantry, &red_.archers,
-                      &red_.cavalry}) {
-        s->draw(window_);
-    }
-    startButton_.draw(window_);
-    exitButton_.draw(window_);
 }
 
 } // namespace gui

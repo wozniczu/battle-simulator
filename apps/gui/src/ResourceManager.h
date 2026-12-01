@@ -29,6 +29,11 @@ public:
      */
     static std::filesystem::path locateAssets(const char* argv0);
 
+    /// Full path of an asset, e.g. for files loaded outside the cache (window icon).
+    [[nodiscard]] std::filesystem::path pathOf(const std::string& relativePath) const {
+        return root_ / relativePath;
+    }
+
     /// Texture at `<root>/<relativePath>`, loaded on first use.
     const sf::Texture& texture(const std::string& relativePath);
 

@@ -4,68 +4,95 @@
 #include <cmath>
 #include <string>
 
+#include <SFML/Graphics/CircleShape.hpp>
+
+#include "Theme.h"
+
 namespace gui {
 
-Slider::Slider(sf::Vector2f origin, int min, int max, int value, const sf::Font& font)
-    : origin_(origin), min_(min), max_(std::max(min + 1, max)), value_(min), label_(font) {
-    axis_.setSize({kAxisWidth, kAxisHeight});
-    axis_.setOrigin({0.f, kAxisHeight / 2.f});
-    axis_.setPosition(origin_);
-    axis_.setFillColor(sf::Color(63, 63, 63));
-
-    knob_.setSize({kKnobWidth, kKnobHeight});
-    knob_.setOrigin({kKnobWidth / 2.f, kKnobHeight / 2.f});
-    knob_.setFillColor(sf::Color(192, 192, 192));
-
-    label_.setFillColor(sf::Color::White);
-    label_.setOutlineColor(sf::Color::Black);
-    label_.setOutlineThickness(1.f);
-
+Slider::Slider(sf::Vector2f origin, int min, int max, int value, const sf::Font& font, sf::Color fill)
+    : origin_(origin), min_(min), max_(std::max(min + 1, max)), value_(min), fill_(fill), font_(font) {
     setValue(value);
 }
 
-void Slider::setValue(int value) {
-    value_ = std::clamp(value, min_, max_);
+void Slider::setValue(int value) { value_ = std::clamp(value, min_, max_); }
+
+sf::Vector2f Slider::knobCenter() const {
     const float t = static_cast<float>(value_ - min_) / static_cast<float>(max_ - min_);
-    knob_.setPosition({origin_.x + t * kAxisWidth, origin_.y});
+    return {origin_.x + t * kTrackWidth, origin_.y};
+}
+
+bool Slider::hitsControl(sf::Vector2f p) const {
+    const sf::FloatRect area({origin_.x - kKnobRadius, origin_.y - kKnobRadius},
+                             {kTrackWidth + 2.f * kKnobRadius, 2.f * kKnobRadius});
+    return area.contains(p);
 }
 
 void Slider::dragTo(float mouseX) {
-    const float t = std::clamp((mouseX - origin_.x) / kAxisWidth, 0.f, 1.f);
+    const float t = std::clamp((mouseX - origin_.x) / kTrackWidth, 0.f, 1.f);
     setValue(min_ + static_cast<int>(std::lround(t * static_cast<float>(max_ - min_))));
 }
 
 void Slider::handleEvent(const sf::Event& event) {
     if (const auto* press = event.getIf<sf::Event::MouseButtonPressed>()) {
-        if (press->button != sf::Mouse::Button::Left) return;
-        const sf::Vector2f p(press->position);
-        const bool onKnob = knob_.getGlobalBounds().contains(p);
-        const bool onAxis = axis_.getGlobalBounds().contains(p);
-        if (onKnob || onAxis) {
+        if (press->button == sf::Mouse::Button::Left && hitsControl(sf::Vector2f(press->position))) {
             dragging_ = true;
-            dragTo(p.x);
+            dragTo(static_cast<float>(press->position.x));
         }
     } else if (const auto* move = event.getIf<sf::Event::MouseMoved>()) {
         if (dragging_) dragTo(static_cast<float>(move->position.x));
     } else if (const auto* release = event.getIf<sf::Event::MouseButtonReleased>()) {
         if (release->button == sf::Mouse::Button::Left) dragging_ = false;
+    } else if (const auto* wheel = event.getIf<sf::Event::MouseWheelScrolled>()) {
+        if (hitsControl(sf::Vector2f(wheel->position))) setValue(value_ + (wheel->delta > 0.f ? 1 : -1));
     }
 }
 
-void Slider::drawLabel(sf::RenderWindow& window, const sf::String& s, sf::Vector2f pos, unsigned size) {
-    label_.setString(s);
-    label_.setCharacterSize(size);
-    label_.setPosition(pos);
-    window.draw(label_);
-}
+void Slider::draw(sf::RenderTarget& target, sf::Vector2f mouse) const {
+    const sf::Vector2f knob = knobCenter();
+    const bool hot = dragging_ || hitsControl(mouse);
 
-void Slider::draw(sf::RenderWindow& window) {
-    window.draw(axis_);
-    window.draw(knob_);
-    drawLabel(window, std::to_string(min_), {origin_.x - 10.f, origin_.y + 5.f}, 20);
-    drawLabel(window, std::to_string(max_), {origin_.x + kAxisWidth - 10.f, origin_.y + 5.f}, 20);
-    drawLabel(window, std::to_string(value_),
-              {knob_.getPosition().x - kKnobWidth, knob_.getPosition().y - kKnobHeight}, 15);
+    // Groove.
+    sf::ConvexShape groove = roundedRect({kTrackWidth, kTrackHeight}, kTrackHeight / 2.f);
+    groove.setPosition({origin_.x, origin_.y - kTrackHeight / 2.f});
+    groove.setFillColor(palette::kWoodDark);
+    groove.setOutlineThickness(2.f);
+    groove.setOutlineColor(palette::kWood);
+    target.draw(groove);
+
+    // Filled part.
+    const float filled = knob.x - origin_.x;
+    if (filled > 2.f) {
+        sf::ConvexShape bar = roundedRect({filled, kTrackHeight - 4.f}, (kTrackHeight - 4.f) / 2.f);
+        bar.setPosition({origin_.x, origin_.y - (kTrackHeight - 4.f) / 2.f});
+        bar.setFillColor(fill_);
+        target.draw(bar);
+    }
+
+    // Gold knob, like a coin.
+    sf::CircleShape coin(kKnobRadius + (hot ? 2.f : 0.f), 24);
+    coin.setOrigin({coin.getRadius(), coin.getRadius()});
+    coin.setPosition(knob);
+    coin.setFillColor(hot ? palette::kGoldLight : palette::kGold);
+    coin.setOutlineThickness(3.f);
+    coin.setOutlineColor(palette::kWoodDark);
+    target.draw(coin);
+    sf::CircleShape boss(4.f, 12);
+    boss.setOrigin({4.f, 4.f});
+    boss.setPosition(knob);
+    boss.setFillColor(palette::kWood);
+    target.draw(boss);
+
+    // Value plaque.
+    const sf::Vector2f plaquePos{origin_.x + kTrackWidth + 22.f, origin_.y - 17.f};
+    sf::ConvexShape plaque = roundedRect({kPlaqueWidth, 34.f}, 6.f);
+    plaque.setPosition(plaquePos);
+    plaque.setFillColor(palette::kParchmentDark);
+    plaque.setOutlineThickness(2.f);
+    plaque.setOutlineColor(palette::kWood);
+    target.draw(plaque);
+    target.draw(centeredText(font_, std::to_string(value_), 20,
+                             plaquePos + sf::Vector2f(kPlaqueWidth / 2.f, 17.f), palette::kInk));
 }
 
 } // namespace gui
