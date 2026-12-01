@@ -99,15 +99,31 @@ void BattleRenderer::drawArrow(sf::RenderTarget& target, const battlesim::Arrow&
 
 void BattleRenderer::drawStatusBar(sf::RenderTarget& target, const battlesim::Battle& battle) const {
     const float cx = battle.arena().width / 2.f;
-    const sf::FloatRect rect({cx - 230.f, 12.f}, {460.f, 56.f});
+    const sf::FloatRect rect({cx - 320.f, 12.f}, {640.f, 56.f});
     drawPanel(target, rect);
 
     const float cy = rect.position.y + rect.size.y / 2.f;
-    const auto count = [&](battlesim::Team t) { return std::to_string(battle.aliveCount(t)); };
-    target.draw(centeredText(theme_.title, "NIEBIESCY " + count(battlesim::Team::Blue), 26, {cx - 140.f, cy},
-                             palette::kBlue));
-    target.draw(centeredText(theme_.title, count(battlesim::Team::Red) + " CZERWONI", 26, {cx + 140.f, cy},
-                             palette::kRed));
+
+    // Team names are pinned to the panel edges and each count sits centred in its own
+    // fixed slot, so nothing shifts when the numbers change width (150 -> 9).
+    auto pinned = [&](const char* name, sf::Color color, bool alignLeft) {
+        sf::Text text(theme_.title, name, 26);
+        text.setFillColor(color);
+        const sf::FloatRect b = text.getLocalBounds();
+        const float originX = alignLeft ? b.position.x : b.position.x + b.size.x;
+        text.setOrigin({std::round(originX), std::round(b.position.y + b.size.y / 2.f)});
+        text.setPosition({std::round(alignLeft ? rect.position.x + 22.f : rect.position.x + rect.size.x - 22.f),
+                          std::round(cy)});
+        target.draw(text);
+    };
+    pinned("NIEBIESCY", palette::kBlue, true);
+    pinned("CZERWONI", palette::kRed, false);
+
+    constexpr float kCountSlotOffset = 95.f;  // distance of each count's centre from the clock
+    target.draw(centeredText(theme_.title, std::to_string(battle.aliveCount(battlesim::Team::Blue)), 28,
+                             {cx - kCountSlotOffset, cy}, palette::kBlue));
+    target.draw(centeredText(theme_.title, std::to_string(battle.aliveCount(battlesim::Team::Red)), 28,
+                             {cx + kCountSlotOffset, cy}, palette::kRed));
 
     const int seconds = static_cast<int>(battle.elapsedTime());
     char clock[16];
