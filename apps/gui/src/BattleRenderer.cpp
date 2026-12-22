@@ -116,8 +116,8 @@ void BattleRenderer::drawStatusBar(sf::RenderTarget& target, const battlesim::Ba
                           std::round(cy)});
         target.draw(text);
     };
-    pinned("NIEBIESCY", palette::kBlue, true);
-    pinned("CZERWONI", palette::kRed, false);
+    pinned("BLUE", palette::kBlue, true);
+    pinned("RED", palette::kRed, false);
 
     constexpr float kCountSlotOffset = 95.f;  // distance of each count's centre from the clock
     target.draw(centeredText(theme_.title, std::to_string(battle.aliveCount(battlesim::Team::Blue)), 28,
@@ -139,15 +139,15 @@ void BattleRenderer::drawBanner(sf::RenderTarget& target, const battlesim::Battl
     target.draw(dim);
 
     sf::Color color = palette::kWood;
-    std::string title = "REMIS";
+    std::string title = "DRAW";
     switch (battle.outcome()) {
         case battlesim::Outcome::BlueWins:
             color = palette::kBlue;
-            title = "NIEBIESCY WYGRALI";
+            title = "BLUE WINS";
             break;
         case battlesim::Outcome::RedWins:
             color = palette::kRed;
-            title = "CZERWONI WYGRALI";
+            title = "RED WINS";
             break;
         default: break;
     }
@@ -158,7 +158,7 @@ void BattleRenderer::drawBanner(sf::RenderTarget& target, const battlesim::Battl
                              palette::kGoldLight, 3.f));
 
     const int seconds = static_cast<int>(battle.elapsedTime());
-    const std::wstring sub = L"Czas bitwy: " + std::to_wstring(seconds) + L" s   •   ocalało: " +
+    const std::wstring sub = L"Battle time: " + std::to_wstring(seconds) + L" s   •   survivors: " +
                              std::to_wstring(battle.aliveCount(battlesim::Team::Blue) +
                                              battle.aliveCount(battlesim::Team::Red));
     target.draw(centeredText(theme_.ui, sub, 20, {center.x, rect.position.y + rect.size.y - 38.f}, palette::kInk));

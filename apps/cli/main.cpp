@@ -1,8 +1,8 @@
 // battle_cli - runs the simulation without any window.
 //
 //   battle_cli [--blue I,A,C] [--red I,A,C] [--seed N] [--dt S] [--max-time S]
-//              [--report S] [--quiet]
-//   battle_cli --benchmark [--units N1,N2,...] [--steps N] [--seed N]
+//              [--report S] [--cell S] [--quiet]
+//   battle_cli --benchmark [--units N1,N2,...] [--steps N] [--seed N] [--cell S]
 
 #include <algorithm>
 #include <array>
@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -54,7 +55,37 @@ void printUsage() {
         "  --quiet          print only the result\n\n"
         "Benchmark options:\n"
         "  --units N1,N2    total unit counts to test (default 1000,5000)\n"
-        "  --steps N        steps measured per configuration (default 100)\n";
+        "  --steps N        steps measured per configuration (default 100)\n\n"
+        "Common options:\n"
+        "  --cell S         spatial grid cell size in pixels (default 200)\n";
+}
+
+/// Parses a whole string as a non-negative integer not greater than @p max.
+std::uint32_t parseUnsigned(const std::string& text, std::uint32_t max) {
+    const bool digitsOnly = !text.empty() && text.find_first_not_of("0123456789") == std::string::npos;
+    // Ten digits always fit in 64 bits, so the conversion itself cannot overflow.
+    const unsigned long long v = digitsOnly && text.size() <= 10 ? std::stoull(text) : max + 1ULL;
+    if (v > max) throw std::invalid_argument("expected an integer from 0 to " + std::to_string(max) + ", got: " + text);
+    return static_cast<std::uint32_t>(v);
+}
+
+int parseCount(const std::string& text) {
+    return static_cast<int>(parseUnsigned(text, std::numeric_limits<int>::max()));
+}
+
+/// Parses a whole string as a finite number.
+double parseNumber(const std::string& text) {
+    std::size_t used = 0;
+    double v = 0.0;
+    try {
+        v = std::stod(text, &used);
+    } catch (const std::exception&) {
+        used = 0;
+    }
+    if (used == 0 || used != text.size() || !std::isfinite(v)) {
+        throw std::invalid_argument("expected a number, got: " + text);
+    }
+    return v;
 }
 
 std::vector<int> parseIntList(const std::string& text) {
@@ -62,10 +93,7 @@ std::vector<int> parseIntList(const std::string& text) {
     std::stringstream ss(text);
     std::string item;
     while (std::getline(ss, item, ',')) {
-        std::size_t used = 0;
-        const int v = std::stoi(item, &used);
-        if (used != item.size() || v < 0) throw std::invalid_argument("bad number: " + item);
-        values.push_back(v);
+        values.push_back(parseCount(item));
     }
     return values;
 }
@@ -96,14 +124,14 @@ Options parseArgs(int argc, char** argv) {
         } else if (arg == "--red") {
             o.battle.red = parseArmy(value());
         } else if (arg == "--seed") {
-            o.battle.seed = static_cast<std::uint32_t>(std::stoul(value()));
+            o.battle.seed = parseUnsigned(value(), std::numeric_limits<std::uint32_t>::max());
         } else if (arg == "--dt") {
-            o.dt = std::stof(value());
+            o.dt = static_cast<float>(parseNumber(value()));
             if (!(o.dt > 0.f)) throw std::invalid_argument("--dt must be > 0");
         } else if (arg == "--max-time") {
-            o.maxTime = std::stod(value());
+            o.maxTime = parseNumber(value());
         } else if (arg == "--report") {
-            o.reportEvery = std::stod(value());
+            o.reportEvery = parseNumber(value());
         } else if (arg == "--quiet") {
             o.quiet = true;
         } else if (arg == "--benchmark") {
@@ -111,11 +139,11 @@ Options parseArgs(int argc, char** argv) {
         } else if (arg == "--units") {
             o.benchUnits = parseIntList(value());
         } else if (arg == "--cell") {
-            o.cellSize = std::stof(value());
+            o.cellSize = static_cast<float>(parseNumber(value()));
             if (!(o.cellSize > 0.f)) throw std::invalid_argument("--cell must be > 0");
             o.battle.gridCellSize = o.cellSize;
         } else if (arg == "--steps") {
-            o.benchSteps = std::max(1, std::stoi(value()));
+            o.benchSteps = std::max(1, parseCount(value()));
         } else {
             throw std::invalid_argument("unknown option: " + arg);
         }

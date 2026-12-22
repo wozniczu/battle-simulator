@@ -19,13 +19,13 @@ constexpr float kIconSize = 54.f;
 constexpr std::array<battlesim::UnitType, 3> kTypes{battlesim::UnitType::Infantry, battlesim::UnitType::Archer,
                                                   battlesim::UnitType::Cavalry};
 
-const wchar_t* typeLabel(battlesim::UnitType t) {
+const char* typeLabel(battlesim::UnitType t) {
     switch (t) {
-        case battlesim::UnitType::Infantry: return L"Piechota";
-        case battlesim::UnitType::Archer: return L"Łucznicy";
-        case battlesim::UnitType::Cavalry: return L"Kawaleria";
+        case battlesim::UnitType::Infantry: return "Infantry";
+        case battlesim::UnitType::Archer: return "Archers";
+        case battlesim::UnitType::Cavalry: return "Cavalry";
     }
-    return L"";
+    return "";
 }
 
 std::string unitTexture(battlesim::UnitType t, battlesim::Team team) {
@@ -51,8 +51,8 @@ SetupScreen::SetupScreen(ResourceManager& resources, const Theme& theme, sf::Vec
       screenSize_(screenSize),
       panels_{makePanel(battlesim::Team::Blue, {{55.f, 150.f}, {505.f, 330.f}}, theme),
               makePanel(battlesim::Team::Red, {{screenSize.x - 560.f, 150.f}, {505.f, 330.f}}, theme)},
-      startButton_({screenSize.x / 2.f, 600.f}, {280.f, 74.f}, L"DO BITWY!", theme.ui),
-      exitButton_({screenSize.x / 2.f, 694.f}, {280.f, 62.f}, L"WYJDŹ", theme.ui, Button::Style::Danger) {}
+      startButton_({screenSize.x / 2.f, 600.f}, {280.f, 74.f}, "TO BATTLE!", theme.ui),
+      exitButton_({screenSize.x / 2.f, 694.f}, {280.f, 62.f}, "EXIT", theme.ui, Button::Style::Danger) {}
 
 battlesim::ArmyConfig SetupScreen::army(battlesim::Team team) const {
     const auto& s = panels_[team == battlesim::Team::Blue ? 0 : 1].sliders;
@@ -76,7 +76,7 @@ void SetupScreen::drawPanel(sf::RenderTarget& target, const TeamPanel& panel, sf
     const sf::FloatRect& r = panel.rect;
     gui::drawPanel(target, r, teamColor(panel.team), kHeaderHeight);
 
-    const char* title = panel.team == battlesim::Team::Blue ? "NIEBIESCY" : "CZERWONI";
+    const char* title = panel.team == battlesim::Team::Blue ? "BLUE" : "RED";
     target.draw(centeredText(theme_.title, title, 36, {r.position.x + r.size.x / 2.f, r.position.y + 8.f + kHeaderHeight / 2.f},
                              palette::kGoldLight, 2.f));
 
@@ -110,7 +110,7 @@ void SetupScreen::drawPanel(sf::RenderTarget& target, const TeamPanel& panel, sf
     }
 
     const battlesim::ArmyConfig a = army(panel.team);
-    const std::wstring total = L"Razem: " + std::to_wstring(a.total());
+    const std::string total = "Total: " + std::to_string(a.total());
     target.draw(centeredText(theme_.ui, total, 20, {r.position.x + r.size.x / 2.f, r.position.y + r.size.y - 30.f},
                              palette::kWood));
 }
@@ -125,7 +125,7 @@ void SetupScreen::draw(sf::RenderTarget& target, sf::Vector2f mouse) const {
     // Title plaque.
     const sf::FloatRect titleRect({screenSize_.x / 2.f - 290.f, 26.f}, {580.f, 92.f});
     gui::drawPanel(target, titleRect, palette::kWood, 76.f);
-    target.draw(centeredText(theme_.title, "SYMULACJA BITWY", 50,
+    target.draw(centeredText(theme_.title, "BATTLE SIMULATOR", 50,
                              {screenSize_.x / 2.f, titleRect.position.y + 8.f + 38.f}, palette::kGoldLight, 3.f));
 
     for (const auto& panel : panels_) drawPanel(target, panel, mouse);

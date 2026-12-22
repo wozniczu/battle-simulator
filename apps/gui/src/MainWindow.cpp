@@ -11,7 +11,7 @@ namespace gui {
 MainWindow::MainWindow(ResourceManager& resources)
     : resources_(resources),
       theme_(Theme::load(resources)),
-      window_(sf::VideoMode({kWidth, kHeight}), L"Symulacja bitwy", sf::Style::Titlebar | sf::Style::Close),
+      window_(sf::VideoMode({kWidth, kHeight}), "Battle Simulator", sf::Style::Titlebar | sf::Style::Close),
       renderer_(resources, theme_),
       setup_(resources, theme_, {static_cast<float>(kWidth), static_cast<float>(kHeight)}) {
     window_.setFramerateLimit(60);

@@ -37,12 +37,12 @@ sf::Color teamColor(battlesim::Team team);
 /**
  * @brief Fonts used by the interface.
  *
- * `title` (alpha_echo) has only upper-case ASCII glyphs, so it is used for headings
- * without Polish letters; `ui` (Raleway Black) covers everything else.
+ * `title` (alpha_echo) has only upper-case ASCII glyphs, so it is used for headings;
+ * `ui` (Raleway Black) covers everything else.
  */
 struct Theme {
     const sf::Font& title; ///< Decorative heading font
-    const sf::Font& ui;    ///< Text font with Polish characters
+    const sf::Font& ui;    ///< Text font
 
     /// Loads both fonts; throws std::runtime_error if the UI font is missing.
     static Theme load(ResourceManager& resources);
