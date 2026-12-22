@@ -9,6 +9,9 @@ cavalry fight on their own until one side is wiped out.
 |---|---|
 | ![Setup screen](docs/menu.png) | ![Battle in progress](docs/battle.png) |
 
+A ready-to-run Windows build is on the
+[releases page](https://github.com/wozniczu/battle-simulator/releases/latest).
+
 ## Building
 
 Requirements: a C++17 compiler, CMake 3.28+ and Git. SFML and GoogleTest are downloaded
@@ -28,7 +31,7 @@ build/bin/Release/battle_simulator     # the game (build/bin/battle_simulator on
 build/bin/Release/battle_cli           # the same battle in the console, without a window
 ```
 
-In the game, pick the army sizes with the sliders and press **DO BITWY!** ("To battle!").
+In the game, pick the army sizes with the sliders and press **TO BATTLE!**.
 Escape returns to the menu.
 
 ## Game rules
@@ -44,6 +47,14 @@ Escape returns to the menu.
 - **Archers** keep between 50 % and 80 % of their range from the nearest enemy and shoot
   arrows (20 px/tick) that hit the first enemy within 20 px.
 - **Cavalry** charges 300 px past an enemy closer than 300 px (3 px/tick, then a 3 s
-  cooldown) and circles its target at 150 px while fighting in melee.
+  cooldown; a blocked charge ends early) and circles its target at 150 px while fighting in melee.
 - Damage taken = damage × (1 − defense). Units cannot overlap (collision radius 10 px)
   and stay inside the arena.
+
+## License
+
+The source code is available under the [MIT License](LICENSE). The fonts have their own terms:
+Raleway is under the [SIL Open Font License](assets/fonts/Raleway-OFL.txt) and Alpha Echo by
+Vic Fieger is [freeware](https://www.fontsquirrel.com/license/Alpha-Echo). The game links
+[SFML](https://www.sfml-dev.org) (zlib license) and [FreeType](https://freetype.org); portions of
+this software are copyright © The FreeType Project. All rights reserved.
