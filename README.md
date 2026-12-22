@@ -34,6 +34,14 @@ build/bin/Release/battle_cli           # the same battle in the console, without
 In the game, pick the army sizes with the sliders and press **TO BATTLE!**.
 Escape returns to the menu.
 
+The console version takes army sizes as infantry, archers, cavalry. The same seed gives the
+same battle, and `--help` lists all options:
+
+```sh
+battle_cli --blue 20,10,5 --red 15,15,5 --seed 7
+battle_cli --benchmark --units 1000,5000     # time of one simulation step
+```
+
 ## Game rules
 
 | Unit     | HP | Damage | Range | Attacks/s | Hit chance | Defense | Speed (px/tick) |
