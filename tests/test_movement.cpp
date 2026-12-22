@@ -56,6 +56,29 @@ TEST(Movement, CavalryChargesWhenEnemyIsNear) {
     EXPECT_NEAR(c.position().x - before, Cavalry::kChargeSpeed, 1e-3f);
 }
 
+TEST(Movement, BlockedChargeEnds) {
+    // Two riders charging head-on stop each other; they must fight instead of pushing.
+    Battle battle(kArena, 1);
+    const UnitId a = battle.addUnit(UnitType::Cavalry, Team::Blue, {600.f, 400.f});
+    const UnitId b = battle.addUnit(UnitType::Cavalry, Team::Red, {800.f, 400.f});
+    battle.step();
+    ASSERT_TRUE(static_cast<const Cavalry&>(battle.unit(a)).isCharging());
+    for (int i = 0; i < 60 * 3; ++i) battle.step();
+    EXPECT_FALSE(static_cast<const Cavalry&>(battle.unit(a)).isCharging());
+    EXPECT_FALSE(static_cast<const Cavalry&>(battle.unit(b)).isCharging());
+}
+
+TEST(Movement, ChargeStopsAtItsTargetWithLongSteps) {
+    Battle battle(kArena, 1);
+    const UnitId cav = battle.addUnit(UnitType::Cavalry, Team::Blue, {200.f, 400.f});
+    battle.addUnit(UnitType::Infantry, Team::Red, {400.f, 500.f});
+    const auto& c = static_cast<const Cavalry&>(battle.unit(cav));
+    battle.step(0.5f); // 90 px of charge per step, far more than kChargeArrivalDistance
+    ASSERT_TRUE(c.isCharging());
+    for (int i = 0; i < 10; ++i) battle.step(0.5f);
+    EXPECT_FALSE(c.isCharging());
+}
+
 TEST(Movement, UnitsStayInsideArena) {
     Battle battle(kArena, 1);
     const UnitId outside = battle.addUnit(UnitType::Infantry, Team::Blue, {-100.f, 5000.f});

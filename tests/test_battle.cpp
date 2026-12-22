@@ -98,6 +98,32 @@ TEST(Battle, RunsToCompletion) {
     EXPECT_EQ(battle.stepCount(), steps);
 }
 
+TEST(Battle, CavalryDuelsAlwaysFinish) {
+    for (std::uint32_t seed = 1; seed <= 200; ++seed) {
+        BattleConfig cfg;
+        cfg.blue = cfg.red = {0, 0, 1};
+        cfg.seed = seed;
+        Battle battle(cfg);
+        while (!battle.isFinished() && battle.elapsedTime() < 120.0) battle.step();
+        ASSERT_TRUE(battle.isFinished()) << "seed " << seed;
+    }
+}
+
+TEST(Battle, EqualArmiesHaveSimilarChances) {
+    constexpr int kBattles = 400;
+    int blueWins = 0;
+    for (std::uint32_t seed = 1; seed <= kBattles; ++seed) {
+        BattleConfig cfg;
+        cfg.blue = cfg.red = {0, 0, 10};
+        cfg.seed = seed;
+        Battle battle(cfg);
+        while (!battle.isFinished() && battle.elapsedTime() < 120.0) battle.step();
+        blueWins += battle.outcome() == Outcome::BlueWins ? 1 : 0;
+    }
+    // Four standard deviations of a fair coin: +/- 40 wins.
+    EXPECT_NEAR(blueWins, kBattles / 2, 40);
+}
+
 TEST(Battle, OutcomeOfOneSidedOrEmptyBattles) {
     Battle empty({1400.f, 800.f}, 0);
     EXPECT_EQ(empty.outcome(), Outcome::Ongoing);

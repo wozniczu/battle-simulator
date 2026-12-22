@@ -56,8 +56,8 @@ private:
  * @brief Cavalry: fast, hard-hitting unit that charges and circles its target.
  *
  * Out of melee range but within kChargeTriggerRange it charges 300 px past the enemy
- * at kChargeSpeed, then waits kChargeCooldown seconds before the next charge. In
- * melee range it attacks while circling the enemy at kCirclingRadius.
+ * at kChargeSpeed, then waits kChargeCooldown seconds before the next charge. A charge
+ * blocked by another unit ends early. In melee range it attacks while circling the enemy at kCirclingRadius.
  */
 class Cavalry final : public Unit {
 public:
@@ -66,6 +66,7 @@ public:
     static constexpr float kChargeOvershoot = 300.f;    ///< Charge goes this far past the target
     static constexpr float kChargeTriggerRange = 300.f; ///< Max distance to start a charge
     static constexpr float kChargeArrivalDistance = 5.f; ///< Charge ends this close to its target
+    static constexpr float kChargeBlockedFraction = 0.1f; ///< Covering less than this part of a step ends the charge
     static constexpr float kCirclingRadius = 150.f;     ///< Radius of circling in melee
     static constexpr float kCirclingAngularSpeed = 0.02f; ///< rad per reference tick
 
@@ -84,11 +85,12 @@ private:
     void onUpdate(UnitContext& ctx) override;
     void startCharge(UnitContext& ctx, Vec2 target);
     void updateCharge(UnitContext& ctx);
+    void endCharge();
 
     bool charging_ = false;
     float chargeCooldown_ = 0.f;
     Vec2 chargeTarget_{};
-    float circlingAngle_ = 0.f;
+    float circlingAngle_; ///< Current angle on the circle around the enemy, rad
 };
 
 /// Base statistics for any unit type.

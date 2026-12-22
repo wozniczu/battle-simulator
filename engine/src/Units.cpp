@@ -21,6 +21,8 @@ bool normalize(Vec2& v, float& length) {
     return false;
 }
 
+constexpr float kPi = 3.14159265359f;
+
 // Footprints match the sprites of the original game (1024 px textures scaled by
 // 0.054 / 0.05 / 0.07), so units stop at the same distance from the arena edges.
 constexpr UnitStats kInfantryStats{70.f, 15.f, 0.8f, 25.f, 2.0f, 0.85f, 0.2f, 55.3f};
@@ -128,7 +130,10 @@ void Archer::onUpdate(UnitContext& ctx) {
 const UnitStats& Cavalry::baseStats() { return kCavalryStats; }
 
 Cavalry::Cavalry(UnitId id, Team team, Vec2 position)
-    : Unit(id, UnitType::Cavalry, team, position, kCavalryStats) {}
+    : Unit(id, UnitType::Cavalry, team, position, kCavalryStats),
+      // Both teams start circling on the far side of their target. A common start angle
+      // would send one team through the enemy and the other back, favouring one side.
+      circlingAngle_(team == Team::Blue ? 0.f : kPi) {}
 
 void Cavalry::startCharge(UnitContext& ctx, Vec2 target) {
     if (chargeCooldown_ > 0.f || charging_) return;
@@ -141,12 +146,14 @@ void Cavalry::startCharge(UnitContext& ctx, Vec2 target) {
     }
 }
 
+void Cavalry::endCharge() {
+    charging_ = false;
+    chargeCooldown_ = kChargeCooldown;
+}
+
 void Cavalry::updateCharge(UnitContext& ctx) {
     if (chargeCooldown_ > 0.f) chargeCooldown_ -= ctx.dt();
-    if (charging_ && distanceTo(chargeTarget_) <= kChargeArrivalDistance) {
-        charging_ = false;
-        chargeCooldown_ = kChargeCooldown;
-    }
+    if (charging_ && distanceTo(chargeTarget_) <= kChargeArrivalDistance) endCharge();
 }
 
 void Cavalry::onUpdate(UnitContext& ctx) {
@@ -157,9 +164,11 @@ void Cavalry::onUpdate(UnitContext& ctx) {
 
     Vec2 move{};
     float length = 0.f;
-    if (charging_) {
+    const bool riding = charging_; // a charge started below moves from the next step on
+    if (riding) {
         Vec2 dir = chargeTarget_ - position();
-        if (normalize(dir, length)) move = dir * kChargeSpeed;
+        // Never ride past the target, however long the step is.
+        if (normalize(dir, length)) move = dir * std::min(kChargeSpeed, length / tickScale(ctx));
     } else {
         Vec2 dir = enemy->position() - position();
         if (normalize(dir, length)) {
@@ -187,6 +196,11 @@ void Cavalry::onUpdate(UnitContext& ctx) {
 
     const Vec2 before = position();
     ctx.moveUnit(*this, move * tickScale(ctx));
+    // Another unit is in the way: stop charging and fight. Without this, two riders
+    // charging at each other would push against one another forever.
+    if (riding && distance(position(), before) < kChargeBlockedFraction * move.length() * tickScale(ctx)) {
+        endCharge();
+    }
     const float dx = position().x - before.x;
     if (dx != 0.f) setFacingRight(dx > 0.f); // cavalry faces where it rides
 }
